@@ -1,0 +1,39 @@
+BÁO CÁO LÝ DO LỰA CHỌN DESIGN PATTERN: HỆ THỐNG TÍNH THUẾ SẢN PHẨM
+====================================================================
+
+Để giải quyết bài toán tính toán thuế sản phẩm với nhiều loại thuế xếp chồng và quy trình thanh toán, mã nguồn đã kết hợp nhuần nhuyễn 3 Design Pattern: Decorator, Strategy và State. Dưới đây là lý do chi tiết cho việc lựa chọn:
+
+1. DECORATOR PATTERN (Mẫu trang trí)
+------------------------------------
+* Vấn đề: 
+Một sản phẩm có thể chịu nhiều loại thuế cùng lúc (VAT, Tiêu thụ đặc biệt, Xa xỉ). Nếu dùng phương pháp kế thừa (Inheritance) truyền thống, chúng ta sẽ phải tạo ra hàng chục lớp con như: `ProductWithVAT`, `ProductWithVATAndLuxuryTax`, `ProductWithAllTaxes`... Khi số lượng loại thuế tăng lên, hiện tượng bùng nổ số lượng class (Class Explosion) sẽ xảy ra, code trở nên không thể bảo trì.
+
+* Giải pháp:
+Decorator cho phép chúng ta "bọc" (wrap) các đối tượng thuế bên ngoài một sản phẩm cơ sở (BaseProduct) một cách linh hoạt ngay tại thời điểm chạy (runtime). 
+Thiết kế này giúp việc tính toán giá trị sản phẩm được tự động "cộng dồn" (delegate) ngược từ ngoài vào trong một cách gọn gàng. Muốn thêm một loại thuế mới, ta chỉ cần tạo một Decorator mới mà không làm ảnh hưởng đến cấu trúc sản phẩm cũ.
+
+2. STRATEGY PATTERN (Mẫu chiến lược)
+------------------------------------
+* Vấn đề: 
+Mặc dù sản phẩm đã cộng dồn thành công các loại thuế, số tiền thực thu cuối cùng lại thay đổi phụ thuộc vào "chính sách đối tượng khách hàng" hoặc "chương trình khuyến mãi". Ví dụ: Khách hàng thông thường trả 100% thuế, nhưng khách du lịch nước ngoài được phép hoàn lại 10% VAT. Dùng vô số luồng `if... else...` ngay trong class Hóa đơn (Invoice) sẽ vi phạm nguyên lý Open/Closed của SOLID.
+
+* Giải pháp:
+Strategy Pattern bóc tách các thuật toán thanh toán/miễn trừ này thành các lớp Chiến lược độc lập (ví dụ: `StandardTaxPolicy`, `TouristTaxExemptionPolicy`). Lớp Hóa Đơn hoàn toàn không cần biết thuật toán chi tiết bên trong là gì, nó chỉ gọi phương thức `applyPolicy()`. Việc thêm hàng tá chính sách mới tại các mùa Sale trong năm trở nên vô cùng dễ dàng và an toàn.
+
+3. STATE PATTERN (Mẫu trạng thái)
+---------------------------------
+* Vấn đề: 
+Vòng đời của một Hóa đơn yêu cầu khắt khe về logic nghiệp vụ:
+- Hóa đơn đang ở bản Nháp (Draft) thì không được phép Thanh toán.
+- Phải Chốt sổ (ReadyToPay) thì mới được Thanh toán.
+- Đã Thanh toán (Paid) rồi thì nghiêm cấm việc Thanh toán lại lần 2 hoặc tính lại tiền.
+Việc dùng các biến boolean (cờ) kiểu `boolean isPaid`, `boolean isDraft` rải rác trong code để kiểm tra sẽ tạo ra luồng rác logic khó kiểm soát, rất dễ xảy ra lỗi nghiêm trọng (bug) về tiền bạc.
+
+* Giải pháp:
+State Pattern cô lập triệt để từng trạng thái của vòng đời Hóa đơn thành các lớp cụ thể: `DraftState`, `ReadyToPayState`, `PaidState`. Bất kỳ yêu cầu nghiệp vụ nào cũng phải vượt qua kiểm tra của Trạng thái hiện tại. Các lớp Trạng thái tự đóng gói quy tắc của riêng chúng và tự động chuyển giao chéo cho nhau (Transitions) khi thỏa điều kiện, giúp kiến trúc ứng dụng cực kì lỏng lẻo (decoupled), rành mạch và an toàn.
+
+--------------------------------------------------------------------
+Kết luận: Sự kết hợp của 3 Pattern này đã thiết lập nên một ứng dụng Enterprise kiểu mẫu:
+- Decorator: Chăm lo việc "Lắp ráp dữ liệu tĩnh" (Giá + Các mức Thuế).
+- Strategy: Chăm lo việc "Áp dụng các thuật toán tác động bên ngoài" (Miễn trừ).
+- State: Chăm lo việc "Kiểm soát thứ tự tính toán và thanh toán an toàn".

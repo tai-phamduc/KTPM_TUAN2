@@ -1,0 +1,105 @@
+classDiagram
+    %% ==========================================
+    %% 1. DECORATOR PATTERN (Tính thuế gộp)
+    %% ==========================================
+    class Product {
+        <<interface>>
+        +getDescription() String
+        +getPrice() double
+        +getBasePrice() double
+    }
+    class BaseProduct {
+        -String name
+        -double basePrice
+        +getDescription() String
+        +getPrice() double
+        +getBasePrice() double
+    }
+    class TaxDecorator {
+        <<abstract>>
+        #Product decoratedProduct
+        +getDescription() String
+        +getPrice() double
+        +getBasePrice() double
+    }
+    class VATTaxDecorator {
+        +getDescription() String
+        +getPrice() double
+    }
+    class LuxuryTaxDecorator {
+        +getDescription() String
+        +getPrice() double
+    }
+    class ConsumptionTaxDecorator {
+        +getDescription() String
+        +getPrice() double
+    }
+
+    Product <|.. BaseProduct
+    Product <|.. TaxDecorator
+    TaxDecorator o--> Product : decoratedProduct
+    TaxDecorator <|-- VATTaxDecorator
+    TaxDecorator <|-- LuxuryTaxDecorator
+    TaxDecorator <|-- ConsumptionTaxDecorator
+
+
+    %% ==========================================
+    %% 2. STRATEGY PATTERN (Chính sách Khách hàng)
+    %% ==========================================
+    class TaxPolicyStrategy {
+        <<interface>>
+        +applyPolicy(currentTotal: double, basePrice: double) double
+    }
+    class StandardTaxPolicy {
+        +applyPolicy(currentTotal: double, basePrice: double) double
+    }
+    class TouristTaxExemptionPolicy {
+        +applyPolicy(currentTotal: double, basePrice: double) double
+    }
+
+    TaxPolicyStrategy <|.. StandardTaxPolicy
+    TaxPolicyStrategy <|.. TouristTaxExemptionPolicy
+
+
+    %% ==========================================
+    %% 3. STATE PATTERN (Trạng thái Hóa đơn)
+    %% ==========================================
+    class InvoiceState {
+        <<interface>>
+        +calculateFinalAmount(context: Invoice)
+        +pay(context: Invoice)
+    }
+    class DraftState {
+        +calculateFinalAmount(context: Invoice)
+        +pay(context: Invoice)
+    }
+    class ReadyToPayState {
+        +calculateFinalAmount(context: Invoice)
+        +pay(context: Invoice)
+    }
+    class PaidState {
+        +calculateFinalAmount(context: Invoice)
+        +pay(context: Invoice)
+    }
+
+    InvoiceState <|.. DraftState
+    InvoiceState <|.. ReadyToPayState
+    InvoiceState <|.. PaidState
+
+
+    %% ==========================================
+    %% 4. CONTEXT (Hóa đơn)
+    %% ==========================================
+    class Invoice {
+        -InvoiceState state
+        -Product product
+        -TaxPolicyStrategy taxPolicy
+        -double finalAmount
+        +setState(state: InvoiceState)
+        +finalizeInvoice()
+        +payInvoice()
+    }
+
+    Invoice o--> InvoiceState : state
+    Invoice o--> Product : product
+    Invoice o--> TaxPolicyStrategy : taxPolicy
